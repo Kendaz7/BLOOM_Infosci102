@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Your session · Bloom{% endblock %}
+{% block content %}
+<h1>Your breathing session</h1>
+
+<section class="card center">
+  {# The SVG text comes from our own flower.py (fixed presets, no user input), so it is safe to insert unescaped. #}
+  <div class="flower">{{ flower_svg|safe }}</div>
+  <h2>{{ plan.label }}</h2>
+  <p class="lead">
+    {% if no_signal %}
+      You answered "not at all" to every statement, so there is no stress signal to match.
+      Here is a gentle, all-purpose practice for any day.
+    {% else %}
+      Your check-in points most strongly to {{ top_names|join(" and ") }}, so this pattern is a good fit.
+    {% endif %}
+  </p>
+  <ul class="steps">
+    <li>Inhale <strong>{{ plan.pattern.inhale }}s</strong></li>
+    {% if plan.pattern.hold_in > 0 %}<li>Hold <strong>{{ plan.pattern.hold_in }}s</strong></li>{% endif %}
+    <li>Exhale <strong>{{ plan.pattern.exhale }}s</strong></li>
+    {% if plan.pattern.hold_out > 0 %}<li>Hold <strong>{{ plan.pattern.hold_out }}s</strong></li>{% endif %}
+  </ul>
+  <p class="meta">{{ plan.breaths }} breaths · about {{ plan.pattern.cycle_seconds * plan.breaths }} seconds in total</p>
+  <p class="hint">Breathe at a pace that feels comfortable, and stop any time if you feel dizzy or uneasy.</p>
+</section>
+
+{% if not no_signal %}
+<section class="card">
+  <h2>Your emotion profile</h2>
+  {% for name, percent in profile_rows %}
+  <div class="bar-row">
+    <span class="bar-label">{{ name }}</span>
+    <div class="bar"><div class="bar-fill" style="width: {{ percent }}%"></div></div>
+    <span class="bar-value">{{ percent }}%</span>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<p class="center"><a class="button-link" href="{{ url_for('index') }}">Start a new check-in</a></p>
+{% endblock %}

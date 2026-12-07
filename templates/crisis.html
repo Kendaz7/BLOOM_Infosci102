@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Support · Bloom{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Thank you for being honest</h1>
+  <p class="lead">It sounds like things may feel very heavy right now. Bloom is a breathing practice tool, and it isn't the right kind of support for this. You deserve real support from a person.</p>
+  <ul class="resources">
+    <li>In the US, call or text <strong>988</strong> (the Suicide &amp; Crisis Lifeline) to talk with someone now.</li>
+    <li>If you are in immediate danger, call <strong>911</strong>.</li>
+    <li>Outside the US, contact your local emergency number or a local crisis line.</li>
+    <li>If you can, tell someone you trust that you're having a hard time and ask them to stay with you.</li>
+  </ul>
+  <p class="hint">Bloom is a practice aid, not medical or diagnostic advice.</p>
+  <p><a class="button-link" href="{{ url_for('index') }}">Back to the check-in</a></p>
+</section>
+{% endblock %}
