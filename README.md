@@ -6,7 +6,7 @@ Bloom is a Flask web app that helps users check in with their feelings and sugge
 
 ## Input and output
 
-- **Inputs:** answers to eight check-in questions and a safety question, a stress rating from 1 to 10, and an optional post-session stress rating and journal note.
+- **Inputs:** answers to eight check-in questions and a safety question (a scale of 1-5), a stress rating from 1 to 10, and an optional post-session stress rating and journal note.
 - **Outputs:** an emotion profile, a breathing plan and animated SVG flower, a locally saved garden, and a locally saved journal.
 
 ## Example inputs and expected outputs
