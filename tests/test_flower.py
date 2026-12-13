@@ -1,16 +1,13 @@
-"""Tests for flower.py. Run from the bloom/ folder with:  pytest
-
-These tests are written BEFORE the code (test-first). Most will fail until you
-implement the matching function; each turning green is a milestone.
-"""
+"""Check flower shapes, presets, and breathing animation."""
 import pytest
 
 from flower import (
     PRESETS, get_preset, petals_to_k, rose_points, points_to_path, build_flower_svg,
+    breathing_animation,
 )
 
 
-# --- get_preset (already implemented) --------------------------------------
+# --- flower presets ---------------------------------------------------------
 def test_get_preset_returns_known_technique():
     assert get_preset("box")["petals"] == 4
 
@@ -95,3 +92,40 @@ def test_build_flower_svg_unknown_technique_raises():
 def test_every_preset_builds():
     for name in PRESETS:
         assert "<svg" in build_flower_svg(name)
+
+
+# --- STEP 5: breathing_animation and the animated flower ----------------------
+def test_breathing_animation_box_timings():
+    tag = breathing_animation(4, 4, 4, 4, 5)
+    assert 'dur="16s"' in tag
+    assert 'repeatCount="5"' in tag
+    assert 'keyTimes="0.0000; 0.2500; 0.5000; 0.7500; 1.0000"' in tag
+
+
+def test_breathing_animation_skips_zero_holds():
+    tag = breathing_animation(4, 0, 6, 0, 3)
+    assert 'keyTimes="0.0000; 0.4000; 1.0000"' in tag
+    assert tag.count("0.4 0 0.6 1") == 2        # one easing curve per segment
+
+
+@pytest.mark.parametrize("bad_args", [
+    (-1, 0, 4, 0, 3),     # negative timing
+    (0, 0, 0, 0, 3),      # all zero
+    ("4", 0, 4, 0, 3),    # not a number
+    (4, 0, 4, 0, 0),      # no breaths
+    (4, 0, 4, 0, 2.5),    # breaths not whole
+    (4, 0, 4, 0, True),   # bool is not a real count
+])
+def test_breathing_animation_invalid_raises(bad_args):
+    with pytest.raises(ValueError):
+        breathing_animation(*bad_args)
+
+
+def test_build_flower_svg_without_timings_is_still():
+    assert "animateTransform" not in build_flower_svg("box")
+
+
+def test_build_flower_svg_with_timings_is_animated():
+    svg = build_flower_svg("box", timings=(4, 4, 4, 4), breaths=5)
+    assert "animateTransform" in svg
+    assert 'id="flower"' in svg

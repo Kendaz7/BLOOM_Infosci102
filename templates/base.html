@@ -10,6 +10,8 @@
   <header>
     <a class="brand" href="{{ url_for('index') }}">Bloom</a>
     <span class="tagline">a stress guide</span>
+    <a class="garden-nav" href="{{ url_for('garden') }}">My garden</a>
+    <a class="journal-nav" href="{{ url_for('journal') }}">My journal</a>
   </header>
   <main>
     {% block content %}{% endblock %}

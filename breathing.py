@@ -10,7 +10,7 @@ The plan is what the web app shows, and its timings later drive the flower anima
 from emotion import CATEGORIES
 
 # ---------------------------------------------------------------------------
-# Constants (yours to tune)
+# Default technique and limits for stress ratings and breath counts.
 # ---------------------------------------------------------------------------
 DEFAULT_TECHNIQUE = "coherent"   # used when the profile has no stress signal at all
 MIN_STRESS, MAX_STRESS = 1, 10   # the before-session stress rating scale
@@ -20,38 +20,33 @@ MIN_BREATHS, MAX_BREATHS = 5, 10
 # The technique table.
 #   "timings": (inhale, hold_in, exhale, hold_out) in seconds
 #   "suits":   how well the technique fits each emotion, 0 (not at all) to 1 (very well)
-#
-# IMPORTANT: this is a starting draft. The timings are commonly cited patterns and
-# the "suits" numbers are MY rough guesses, not clinical facts. Check the timings
-# against a source you can cite in your README, and adjust the weights to your own
-# experience with breathing practice (you have five years of it).
-# The keys must match the keys in flower.PRESETS.
+# The suitability weights are design choices, not clinical measurements.
 # ---------------------------------------------------------------------------
 TECHNIQUES = {
     "box": {
         "label": "Box breathing",
         "timings": (4, 4, 4, 4),
-        "suits": {"anxious": 0.4, "overwhelmed": 0.8, "angry": 0.2, "low": 0.0, "restless": 0.6},
+        "suits": {"anxious": 0.3, "overwhelmed": 0.9, "angry": 0.2, "low": 0.0, "restless": 0.6},
     },
     "four_seven_eight": {
         "label": "4-7-8 breathing",
         "timings": (4, 7, 8, 0),
-        "suits": {"anxious": 1.0, "overwhelmed": 0.3, "angry": 0.2, "low": 0.0, "restless": 0.4},
+        "suits": {"anxious": 1.0, "overwhelmed": 0.3, "angry": 0.2, "low": 0.1, "restless": 0.4},
     },
     "extended_exhale": {
         "label": "Extended exhale",
         "timings": (4, 0, 6, 0),
-        "suits": {"anxious": 0.7, "overwhelmed": 0.3, "angry": 1.0, "low": 0.0, "restless": 0.4},
+        "suits": {"anxious": 0.6, "overwhelmed": 0.2, "angry": 1.0, "low": 0.0, "restless": 0.2},
     },
     "coherent": {
         "label": "Coherent breathing",
         "timings": (5, 0, 5, 0),
-        "suits": {"anxious": 0.5, "overwhelmed": 0.4, "angry": 0.3, "low": 0.2, "restless": 0.8},
+        "suits": {"anxious": 0.4, "overwhelmed": 0.3, "angry": 0.3, "low": 0.2, "restless": 0.8},
     },
     "even": {
         "label": "Even breathing",
         "timings": (3, 0, 3, 0),
-        "suits": {"anxious": 0.1, "overwhelmed": 0.2, "angry": 0.0, "low": 1.0, "restless": 0.2},
+        "suits": {"anxious": 0.2, "overwhelmed": 0.3, "angry": 0.2, "low": 1.0, "restless": 0.3},
     },
 }
 
@@ -64,7 +59,10 @@ def get_technique(name):
 
 
 class BreathingPattern:
+    """Hold the length of each part of one breath, in seconds."""
+
     def __init__(self, inhale, hold_in, exhale, hold_out):
+        """Check the timings before saving them in the pattern."""
         values = [inhale, hold_in, exhale, hold_out]
 
         for value in values:
@@ -84,10 +82,11 @@ class BreathingPattern:
 
     @property
     def cycle_seconds(self):
+        """Return the total time for one full breath."""
         return self.inhale + self.hold_in + self.exhale + self.hold_out
 
 # ---------------------------------------------------------------------------
-# STEP 2-4: BreathingPlanner - turns an emotion profile into a plan
+# BreathingPlanner turns an emotion profile into a plan.
 # ---------------------------------------------------------------------------
 class BreathingPlanner:
     """Picks a breathing technique for an emotion profile.
@@ -119,7 +118,7 @@ class BreathingPlanner:
                 raise ValueError(f"profile is missing {category!r}")
 
         suits = self.techniques[technique]["suits"]
-        total = 0.0
+        total = 0
         for category in self.categories:
             total += profile[category] * suits[category]
         return total
@@ -146,11 +145,13 @@ class BreathingPlanner:
         return self.rank(profile)[0][0]
 
     def breath_count(self, stress_level):
+        """Choose a breath count between the minimum and maximum for a 1–10 rating."""
         if (isinstance(stress_level, bool) or not isinstance(stress_level, int)
                 or not MIN_STRESS <= stress_level <= MAX_STRESS):
             raise ValueError(
                 f"stress_level must be a whole number from {MIN_STRESS} to {MAX_STRESS}, got {stress_level!r}"
             )
+        # Higher stress ratings add more breaths, up to MAX_BREATHS.
         extra = (stress_level - MIN_STRESS) * (MAX_BREATHS - MIN_BREATHS) // (MAX_STRESS - MIN_STRESS)
         return MIN_BREATHS + extra
 
@@ -173,7 +174,7 @@ class BreathingPlanner:
         return plan_dic
 
 if __name__ == "__main__":
-    # Quick demo once everything is written: `python breathing.py`
+    # Run `python breathing.py` to see an example plan.
     from emotion import EmotionAnalyzer
 
     analyzer = EmotionAnalyzer()

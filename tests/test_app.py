@@ -26,8 +26,8 @@ def client():
 
 
 # --- the check-in page --------------------------------------------------------
-def test_home_page_shows_every_question(client):
-    response = client.get("/")
+def test_check_in_page_shows_every_question(client):
+    response = client.get("/form")
     html = unescape(response.get_data(as_text=True))   # turns &#39; back into '
     assert response.status_code == 200
     for question in QUESTIONS:
@@ -50,6 +50,12 @@ def test_result_page_shows_what_the_planner_chose(client):
     profile = analyzer.analyze([int(answers[f"q{i}"]) for i in range(len(QUESTIONS))])
     expected_label = planner.make_plan(profile, 6)["label"]
     assert expected_label in response.get_data(as_text=True)
+
+
+def test_result_page_has_animated_flower_and_begin_button(client):
+    html = client.post("/result", data=good_form()).get_data(as_text=True)
+    assert "animateTransform" in html
+    assert 'id="begin"' in html
 
 
 def test_all_not_at_all_shows_no_signal_message(client):

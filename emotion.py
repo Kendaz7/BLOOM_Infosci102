@@ -2,8 +2,8 @@
 
 An "emotion profile" is a dictionary like:
     {"anxious": 0.41, "overwhelmed": 0.20, "angry": 0.05, "low": 0.04, "restless": 0.30}
-The numbers add up to 1, so each one reads as "share of the user's stress
-that looks like this emotion".
+The scores normally add up to 1, so each shows an emotion's share of the
+profile. If every check-in answer is 1, all scores are 0 instead.
 """
 
 # The emotions Bloom can recognize. 
@@ -35,7 +35,7 @@ QUESTIONS = [
 
 # The safety question is NOT part of the emotion scoring. It has its own rule:
 # if the answer is at or above the threshold, the app should skip the normal
-# flow and show crisis resources instead. (Yours to change: wording and threshold.)
+# flow and show crisis resources instead. 
 SAFETY_QUESTION = "I feel hopeless or unsafe."
 SAFETY_THRESHOLD = 3
 
@@ -48,6 +48,7 @@ class EmotionAnalyzer:
     """
 
     def __init__(self, questions=QUESTIONS, categories=CATEGORIES):
+        """Store the questions after checking that their emotion names are valid."""
         # Defensive check: every weight must point to a known category,
         # so a typo like "anxous" fails loudly instead of being silently ignored.
         for question in questions:
@@ -59,7 +60,6 @@ class EmotionAnalyzer:
 
     def _check_answer(self, answer):
         """Raise ValueError unless answer is a whole number from 1 to 5."""
-        # bool is a subtype of int in Python (True == 1), so exclude it explicitly.
         if isinstance(answer, bool) or not isinstance(answer, int):
             raise ValueError(f"Answer must be a whole number, got {answer!r}")
         if not MIN_ANSWER <= answer <= MAX_ANSWER:
@@ -76,7 +76,7 @@ class EmotionAnalyzer:
         for answer in answers:
             self._check_answer(answer)
 
-        # Step 1: add up evidence for each category.
+        # Add points for each emotion using the question's weights.
         # We use (answer - 1) so that "not at all" (1) adds nothing,
         # and "very much" (5) adds the most (4).
         totals = {category: 0.0 for category in self.categories}
@@ -85,7 +85,7 @@ class EmotionAnalyzer:
             for category, weight in question["weights"].items():
                 totals[category] += intensity * weight
 
-        # Step 2: normalize so the profile adds up to 1.
+        # Divide by the total so the emotion scores add up to 1.
         grand_total = sum(totals.values())
         if grand_total == 0:
             # The user answered "not at all" to everything: no stress signal,
@@ -106,7 +106,7 @@ if __name__ == "__main__":
     for q in QUESTIONS:
         print(q["text"])
         print(" ")
-    sample_answers = [int(x) for x in input('1-5: how much do you agree with the statements? ').split(',')]  # a fairly anxious day
+    sample_answers = [int(x) for x in input('1-5: how much do you agree with the statements? ').split(',')]
     profile = analyzer.analyze(sample_answers)
     print("Sample answers:", sample_answers)
     print("Emotion profile:")

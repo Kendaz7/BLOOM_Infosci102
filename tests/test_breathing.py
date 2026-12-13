@@ -1,8 +1,4 @@
-"""Tests for breathing.py. Run from the bloom/ folder with:  pytest tests/test_breathing.py
-
-Written BEFORE the code (test-first). Most fail until you implement the matching
-piece; each one turning green is a milestone.
-"""
+"""Check breathing patterns, technique selection, and plan validation."""
 import pytest
 
 from breathing import (
@@ -23,7 +19,7 @@ def planner():
     return BreathingPlanner()
 
 
-# --- get_technique (already implemented) ------------------------------------
+# --- technique lookup -------------------------------------------------------
 def test_get_technique_unknown_raises():
     with pytest.raises(ValueError):
         get_technique("nope")

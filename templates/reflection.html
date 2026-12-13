@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Reflect · Bloom{% endblock %}
+{% block content %}
+<h1>A moment for you</h1>
+<p class="lead">Take a breath and notice how you feel now.</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="{{ url_for('save_reflection') }}" class="card reflection-form">
+  <input type="hidden" name="session_id" value="{{ entry.session_id }}">
+  <input type="hidden" name="technique" value="{{ entry.technique }}">
+  <input type="hidden" name="before" value="{{ entry.before }}">
+  <p class="reflection-before">Before your session <strong>{{ entry.before }} / 10</strong></p>
+  <label for="after">How stressed do you feel now?</label>
+  <select id="after" name="after" required>
+    <option value="">Choose a rating</option>
+    {% for value in range(min_stress, max_stress + 1) %}
+    <option value="{{ value }}" {% if after|string == value|string %}selected{% endif %}>{{ value }}{% if value == min_stress %} — calm{% elif value == max_stress %} — very stressed{% endif %}</option>
+    {% endfor %}
+  </select>
+  <label for="note">Would you like to write anything down? <span class="optional">Optional</span></label>
+  <textarea id="note" name="note" rows="5" maxlength="{{ max_note }}" placeholder="What did you notice?">{{ note }}</textarea>
+  <p class="hint">Your reflections are saved in a file on this computer.</p>
+  <button type="submit">Save reflection</button>
+</form>
+<p><a class="button-link home-link" href="{{ url_for('journal') }}">View my journal</a></p>
+{% endblock %}

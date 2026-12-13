@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}My journal · Bloom{% endblock %}
+{% block content %}
+<h1>My journal</h1>
+<p class="lead">A place to look back on the moments you took for yourself.</p>
+{% if saved %}<p class="journal-confirmation" role="status">Your reflection has been saved.</p>{% endif %}
+{% if error %}
+<p class="error" role="alert">{{ error }}</p>
+{% elif entries %}
+{% for entry in entries %}
+<article class="card journal-entry">
+  <div class="journal-entry-content">
+    <p class="journal-date">{{ entry.date }} · {{ entry.label }}</p>
+    <div class="journal-ratings">
+      <span>Before <strong>{{ entry.before }} / 10</strong></span>
+      <span>After <strong>{{ entry.after }} / 10</strong></span>
+    </div>
+    {% if entry.note %}<p class="journal-note">{{ entry.note }}</p>{% else %}<p class="hint">No note added.</p>{% endif %}
+  </div>
+  {# The SVG is generated from the validated technique, not the journal text. #}
+  <div class="journal-flower" aria-hidden="true">{{ entry.flower_svg|safe }}</div>
+</article>
+{% endfor %}
+{% else %}
+<section class="card center"><h2>Your journal is ready</h2><p>After a breathing session, take a moment to reflect and save your first entry here.</p><a class="button-link" href="{{ url_for('form') }}">Start a check-in</a></section>
+{% endif %}
+{% endblock %}

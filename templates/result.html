@@ -6,6 +6,8 @@
 <section class="card center">
   {# The SVG text comes from our own flower.py (fixed presets, no user input), so it is safe to insert unescaped. #}
   <div class="flower">{{ flower_svg|safe }}</div>
+  <p id="cue" class="cue" aria-live="polite">Ready when you are</p>
+  <button type="button" id="begin">Begin</button>
   <h2>{{ plan.label }}</h2>
   <p class="lead">
     {% if no_signal %}
@@ -23,6 +25,24 @@
   </ul>
   <p class="meta">{{ plan.breaths }} breaths · about {{ plan.pattern.cycle_seconds * plan.breaths }} seconds in total</p>
   <p class="hint">Breathe at a pace that feels comfortable, and stop any time if you feel dizzy or uneasy.</p>
+  <div class="garden-actions">
+    <button type="button" id="save-flower">Save this flower</button>
+    <a class="button-link garden-button" href="{{ url_for('garden') }}">Visit my garden</a>
+  </div>
+  <p class="hint">Save now, or finish the session and we’ll save it for you.</p>
+  <p id="garden-status" class="hint" aria-live="polite"></p>
+  <button type="button" id="retry-save" hidden>Try saving again</button>
+</section>
+
+<section class="card reflection-prompt">
+  <h2>Take a moment to reflect</h2>
+  <p class="lead">Notice how you feel after your practice. Your check-in stress rating was {{ stress_level }} out of 10.</p>
+  <form method="post" action="{{ url_for('reflection') }}">
+    <input type="hidden" name="session_id" id="reflection-session-id" value="{{ garden_session_id }}">
+    <input type="hidden" name="technique" value="{{ plan.technique }}">
+    <input type="hidden" name="before" value="{{ stress_level }}">
+    <button type="submit">Reflect on this session</button>
+  </form>
 </section>
 
 {% if not no_signal %}
@@ -38,5 +58,76 @@
 </section>
 {% endif %}
 
-<p class="center"><a class="button-link" href="{{ url_for('index') }}">Start a new check-in</a></p>
+<p class="center"><a class="button-link" href="{{ url_for('form') }}">Start a new check-in</a></p>
+<p class="center"><a class="button-link home-link" href="{{ url_for('index') }}">Go to Home Page</a></p>
+
+<script>
+(function () {
+  // Numbers come from the planner: [inhale, hold_in, exhale, hold_out] and the breath count.
+  var timings = {{ timings|tojson }};
+  var breaths = {{ plan.breaths }};
+  var labels = ["Breathe in", "Hold", "Breathe out", "Hold"];
+  var anim = document.getElementById("breath-anim");
+  var cue = document.getElementById("cue");
+  var button = document.getElementById("begin");
+  var timers = [];
+  var gardenStatus = document.getElementById("garden-status");
+  var retrySave = document.getElementById("retry-save");
+  var saveButton = document.getElementById("save-flower");
+  var saved = false;
+  var completed = false;
+  var sessionId = {{ garden_session_id|tojson }};
+
+  function saveFlower() {
+    if (saved) return;
+    gardenStatus.textContent = "Adding your flower to the garden...";
+    retrySave.hidden = true;
+    saveButton.disabled = true;
+    var savingId = sessionId;
+    var data = new URLSearchParams({session_id: savingId, technique: {{ plan.technique|tojson }}});
+    fetch({{ url_for('plant_flower')|tojson }}, {method: "POST", body: data})
+      .then(function (response) { if (!response.ok) throw new Error("save failed"); return response.json(); })
+      .then(function () { if (sessionId === savingId) { saved = true; saveButton.textContent = "Flower saved"; gardenStatus.textContent = "Your flower has been added to your garden."; } })
+      .catch(function () { if (sessionId === savingId) { saveButton.disabled = false; gardenStatus.textContent = "Your flower could not be saved."; retrySave.hidden = false; } });
+  }
+  saveButton.addEventListener("click", saveFlower);
+  retrySave.addEventListener("click", saveFlower);
+
+  function begin() {
+    if (completed) {
+      sessionId = crypto.randomUUID();
+      document.getElementById("reflection-session-id").value = sessionId;
+      completed = false;
+      saved = false;
+      saveButton.disabled = false;
+      saveButton.textContent = "Save this flower";
+      retrySave.hidden = true;
+      gardenStatus.textContent = "";
+    }
+    timers.forEach(clearTimeout);          // cancel any earlier run
+    timers = [];
+    anim.beginElement();                   // starts the SVG animation
+    button.textContent = "Restart";
+
+    // Change the cue text at the start of each phase, for every breath.
+    var t = 0;
+    for (var b = 0; b < breaths; b++) {
+      timings.forEach(function (seconds, i) {
+        if (seconds > 0) {
+          timers.push(setTimeout(function () { cue.textContent = labels[i]; }, t * 1000));
+          t += seconds;
+        }
+      });
+    }
+    timers.push(setTimeout(function () {
+      cue.textContent = "Well done. Notice how you feel.";
+      button.textContent = "Begin again";
+      completed = true;
+      if (!saved) saveFlower();
+    }, t * 1000));
+  }
+
+  button.addEventListener("click", begin);
+})();
+</script>
 {% endblock %}

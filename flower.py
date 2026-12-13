@@ -11,17 +11,17 @@ Big picture: ONE generator plus a PRESET for each breathing technique.
 import math
 
 # ---------------------------------------------------------------------------
-# Constants (yours to tune)
+# Size and animation settings for the generated SVG.
 # ---------------------------------------------------------------------------
 DEFAULT_RADIUS = 80   # petal length in SVG units; the viewBox below spans -100..100
 DEFAULT_STEPS = 360   # how many points we sample around the full circle
 VIEWBOX = "-100 -100 200 200"   # puts (0, 0) in the middle of the picture
+BUD_SCALE = 0.4
+EASING = "0.4 0 0.6 1"
 
 # ---------------------------------------------------------------------------
 # Presets: one entry per breathing technique.
 # "petals" is how many petals the flower has, "color" is a hex color.
-# (Yours to change: colors and petal counts are a starting draft.
-#  Note: not every petal count is possible with a rose curve; see petals_to_k.)
 # ---------------------------------------------------------------------------
 PRESETS = {
     "box":              {"label": "Box breathing",      "petals": 4,  "color": "#7f9bb5"},
@@ -40,10 +40,11 @@ def get_preset(technique):
 
 
 # ---------------------------------------------------------------------------
-# STEP 1: petals -> k
+# Convert a petal count to the rose-curve number k.
 # ---------------------------------------------------------------------------
 def petals_to_k(petals):
-        # the formula used is r = radius · |cos(kθ)| --> that is why k=3 doesn't work
+        """Find k for a supported number of petals in the rose curve."""
+        # Odd k produces k petals; even k produces twice as many.
         if type(petals)!= int or petals<3:
             raise ValueError(f'invalid number of petals! {petals}')
         if petals%2 == 1:
@@ -60,7 +61,7 @@ def petals_to_k(petals):
 
 
 # ---------------------------------------------------------------------------
-# STEP 2: the rose curve
+# Calculate points along the rose curve.
 # ---------------------------------------------------------------------------
 def rose_points(k, radius=DEFAULT_RADIUS, steps=DEFAULT_STEPS):
     """Return a list of (x, y) points tracing the rose curve r = radius * cos(k * theta).
@@ -70,7 +71,7 @@ def rose_points(k, radius=DEFAULT_RADIUS, steps=DEFAULT_STEPS):
         r     = radius * cos(k * theta)     # distance from the center
         x     = r * cos(theta)              # polar -> x
         y     = r * sin(theta)              # polar -> y
-    Hint: r can be negative; that is normal, it draws petals on the far side.
+    A negative r is normal: it places a point on the opposite side of the center.
     """
     if k<=0 or type(k)!=int or radius<=0 or steps<=0:
         raise ValueError
@@ -86,58 +87,92 @@ def rose_points(k, radius=DEFAULT_RADIUS, steps=DEFAULT_STEPS):
 
 
 # ---------------------------------------------------------------------------
-# STEP 3: points -> SVG path
+# Turn the points into an SVG path.
 # ---------------------------------------------------------------------------
 def points_to_path(points):
-    if len(points)<2:                       # fewer than 2 points
-        raise ValueError('there should be 2 points at least')     # include a helpful message
+    """Connect the points with straight lines and close the SVG path."""
+    if len(points)<2:
+        raise ValueError('there should be 2 points at least')
 
     parts = []
-    for p in points:            # unpack each point into x and y
-        parts.append(f"{p[0]:.2f},{p[1]:.2f}")         # your Step 2 f-string
+    for p in points:
+        parts.append(f"{p[0]:.2f},{p[1]:.2f}")
 
-    return "M " +" L ".join(parts) + " Z"                    # "M " + joined parts + " Z"
-
-# ---------------------------------------------------------------------------
-# STEP 4: assemble the full flower
-# ---------------------------------------------------------------------------
-def build_flower_svg(technique, radius=DEFAULT_RADIUS, steps=DEFAULT_STEPS):
-    preset = get_preset(technique)                  # step 1: get the preset for this technique
-    color = preset["color"]                   # pull the color out of the preset
-    k = petals_to_k(preset["petals"])                       # step 2: petals -> k (use the preset's petals)
-    points = rose_points(k, radius, steps)                  # step 3: the rose points
-    path = points_to_path(points)                    # step 4: the path string
-
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="{VIEWBOX}" width="300">
-    <path d="{path}" fill="{color}" fill-opacity="0.6" stroke="{color}"/>
-    <circle r="8" fill="white"/>
-    </svg>"""
-    return svg
+    return "M " +" L ".join(parts) + " Z"  # M moves to the first point; L connects and Z closes.
 
 # ---------------------------------------------------------------------------
-# STEP 5 (Day 2): animation timings
+# Assemble the complete flower.
+# ---------------------------------------------------------------------------
+def build_flower_svg(technique, radius=DEFAULT_RADIUS, steps=DEFAULT_STEPS,
+                     timings=None, breaths=None):
+    """Return the full SVG text for a technique's flower.
+
+    If `timings` (inhale, hold_in, exhale, hold_out) and `breaths` are given, the
+    flower is wrapped in a group that breathes. Otherwise it is a still picture.
+    """
+    preset = get_preset(technique)
+    color = preset["color"]
+    k = petals_to_k(preset["petals"])
+    points = rose_points(k, radius, steps)
+    path = points_to_path(points)
+
+    shapes = f"""<path d="{path}" fill="{color}" fill-opacity="0.6" stroke="{color}"/>
+    <circle r="8" fill="white"/>"""
+
+    if timings is not None:
+        animation = breathing_animation(*timings, breaths)
+        # The group starts as a small bud; the animation scales it up and down.
+        shapes = f'<g id="flower" transform="scale({BUD_SCALE})">{shapes}{animation}</g>'
+
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{VIEWBOX}" width="300">{shapes}</svg>'
+
+# ---------------------------------------------------------------------------
+# Turn the breathing timings into an SVG animation.
 # ---------------------------------------------------------------------------
 def breathing_animation(inhale, hold_in, exhale, hold_out, breaths):
     """Return an <animateTransform> tag that scales the flower with the breath.
 
-    The flower should be small at the start, grow during the inhale, stay big
-    during hold_in, shrink during the exhale, and stay small during hold_out.
-    SVG needs the times as FRACTIONS of one full cycle, e.g. for 4-4-4-4 (16 s):
-        keyTimes = "0; 0.25; 0.5; 0.75; 1"
-        values   = "0.4; 1; 1; 0.4; 0.4"     (the scale at each of those times)
-
-    TODO (Day 2): compute total = inhale + hold_in + exhale + hold_out, then the
-          keyTimes from the running totals, and return the tag with
-          dur=f"{total}s" and repeatCount=breaths.
-    TODO (defensive): raise ValueError for negative times, a total of zero,
-          or breaths that is not a positive whole number.
+    One cycle: small -> big during the inhale, stays big during hold_in,
+    big -> small during the exhale, stays small during hold_out.
+    SVG wants the times as FRACTIONS of one full cycle (keyTimes).
+    Holds of 0 seconds are skipped, so keyTimes never repeat a value.
     """
-    raise NotImplementedError("TODO: write breathing_animation (Day 2)")
+    timings = [inhale, hold_in, exhale, hold_out]
+    for value in timings:
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+            raise ValueError(f"timings must be numbers of 0 or more, got {value!r}")
+    if isinstance(breaths, bool) or not isinstance(breaths, int) or breaths < 1:
+        raise ValueError(f"breaths must be a whole number of 1 or more, got {breaths!r}")
+    total = sum(timings)
+    if total == 0:
+        raise ValueError("the timings can't all be zero")
+
+    # (how long the phase lasts, the flower's scale when the phase ends)
+    phases = [(inhale, 1.0), (hold_in, 1.0), (exhale, BUD_SCALE), (hold_out, BUD_SCALE)]
+
+    key_times = [0.0]            # the cycle starts at time 0 ...
+    scales = [BUD_SCALE]         # ... with the flower closed
+    elapsed = 0
+    for seconds, scale_after in phases:
+        if seconds > 0:
+            elapsed += seconds
+            key_times.append(elapsed / total)
+            scales.append(scale_after)
+
+    key_times_text = "; ".join(f"{t:.4f}" for t in key_times)
+    scales_text = "; ".join(str(s) for s in scales)
+    splines_text = "; ".join([EASING] * (len(key_times) - 1))   # one curve per segment
+
+    return (
+        f'<animateTransform id="breath-anim" attributeName="transform" type="scale" '
+        f'values="{scales_text}" keyTimes="{key_times_text}" '
+        f'calcMode="spline" keySplines="{splines_text}" '
+        f'dur="{total}s" repeatCount="{breaths}" begin="indefinite" fill="freeze"/>'
+    )
 
 
 if __name__ == "__main__":
-    # Quick demo: `python flower.py` writes one .svg file per technique.
-    # Open them in a browser to look at your flowers.
+    # `python flower.py` writes one SVG file per technique for a visual preview.
     for name in PRESETS:
         filename = f"flower_{name}.svg"
         with open(filename, "w") as f:

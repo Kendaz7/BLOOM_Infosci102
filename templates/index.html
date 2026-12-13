@@ -1,49 +1,122 @@
-{% extends "base.html" %}
-{% block title %}Check-in · Bloom{% endblock %}
-{% block content %}
-<h1>How are you feeling right now?</h1>
-<p class="lead">Rate each statement from 1 (not at all) to 5 (very much). It takes about a minute.</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome to Bloom</title>
 
-{% if error %}
-<p class="error" role="alert">{{ error }}</p>
-{% endif %}
+  <style>
+    * {
+      box-sizing: border-box;
+    }
 
-<form method="post" action="{{ url_for('result') }}">
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #f3f8f5;
+      color: #263f38;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
 
-  {% for question in questions %}
-  {% set qi = loop.index0 %}
-  <fieldset class="question">
-    <legend>{{ question.text }}</legend>
-    <div class="scale">
-      {% for value in range(1, 6) %}
-      <label><input type="radio" name="q{{ qi }}" value="{{ value }}" required><span>{{ value }}</span></label>
-      {% endfor %}
-    </div>
-    <div class="scale-labels"><span>Not at all</span><span>Very much</span></div>
-  </fieldset>
-  {% endfor %}
+    main {
+      width: min(100%, 520px);
+      padding: 48px 32px;
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 12px 40px rgba(38, 63, 56, 0.08);
+    }
 
-  <fieldset class="question">
-    <legend>Right now, how stressed do you feel overall?</legend>
-    <div class="slider">
-      <input type="range" name="stress" min="{{ min_stress }}" max="{{ max_stress }}" value="5"
-             oninput="document.getElementById('stress-out').textContent = this.value">
-      <output id="stress-out">5</output>
-    </div>
-    <div class="scale-labels"><span>Calm</span><span>Very stressed</span></div>
-  </fieldset>
+    .flower {
+      width: 130px;
+      height: 130px;
+      margin: 0 auto 24px;
+    }
 
-  <fieldset class="question safety">
-    <legend>{{ safety_question }}</legend>
-    <div class="scale">
-      {% for value in range(1, 6) %}
-      <label><input type="radio" name="safety" value="{{ value }}" required><span>{{ value }}</span></label>
-      {% endfor %}
-    </div>
-    <div class="scale-labels"><span>Not at all</span><span>Very much</span></div>
-    <p class="hint">This one helps make sure Bloom is the right kind of support for you today.</p>
-  </fieldset>
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2.5rem, 8vw, 3.5rem);
+      letter-spacing: -0.04em;
+    }
 
-  <button type="submit">Get my breathing session</button>
-</form>
-{% endblock %}
+    p {
+      max-width: 360px;
+      margin: 0 auto 30px;
+      color: #61776e;
+      font-size: 1.1rem;
+      line-height: 1.6;
+    }
+
+    .start-button {
+      display: inline-block;
+      min-width: 160px;
+      padding: 15px 32px;
+      border-radius: 999px;
+      background: #477d69;
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: bold;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .start-button:hover {
+      background: #365f50;
+      transform: translateY(-2px);
+    }
+
+    .start-button:focus-visible {
+      outline: 3px solid #263f38;
+      outline-offset: 4px;
+    }
+
+    .garden-button {
+      display: inline-block;
+      min-width: 160px;
+      margin-top: 12px;
+      padding: 13px 24px;
+      border: 1px solid #d6e7dc;
+      border-radius: 999px;
+      background: #e7f2eb;
+      color: #263f38;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    .garden-button:hover { background: #d6e9dc; }
+    .garden-button:focus-visible { outline: 3px solid #263f38; outline-offset: 4px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .start-button {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <svg class="flower" viewBox="0 0 120 120" aria-hidden="true">
+      <g fill="#a7d3bb">
+        <ellipse cx="60" cy="35" rx="14" ry="25"/>
+        <ellipse cx="60" cy="85" rx="14" ry="25"/>
+        <ellipse cx="35" cy="60" rx="25" ry="14"/>
+        <ellipse cx="85" cy="60" rx="25" ry="14"/>
+        <ellipse cx="42" cy="42" rx="14" ry="25" transform="rotate(-45 42 42)"/>
+        <ellipse cx="78" cy="42" rx="14" ry="25" transform="rotate(45 78 42)"/>
+        <ellipse cx="42" cy="78" rx="14" ry="25" transform="rotate(45 42 78)"/>
+        <ellipse cx="78" cy="78" rx="14" ry="25" transform="rotate(-45 78 78)"/>
+      </g>
+      <circle cx="60" cy="60" r="13" fill="#f4d98b"/>
+    </svg>
+
+    <h1>Welcome to Bloom</h1>
+    <p>Take a moment to check in with yourself and find a breathing practice for how you feel.</p>
+    <a class="start-button" href="/form">Start</a>
+    <div><a class="garden-button" href="{{ url_for('garden') }}">Visit my garden</a></div>
+    <div><a class="garden-button" href="{{ url_for('journal') }}">Visit my journal</a></div>
+  </main>
+</body>
+</html>
